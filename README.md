@@ -9,14 +9,13 @@ See what is playing in the YouTube Music app of Google Chrome, control it, and s
 
 ## Install
 
-You need a Mac with Apple silicon, YouTube Music [installed as an app](https://support.google.com/chrome/answer/9658361) in Google Chrome, and a version of Sift whose plugins support widgets, `search`, and the arrow keys.
+You need a Mac with Apple silicon, Sift 0.8.0 or later, and YouTube Music [installed as an app](https://support.google.com/chrome/answer/9658361) in Google Chrome.
 
-```sh
-brew install media-control
-git clone https://github.com/RealSocius/sift-youtube-music ~/.config/sift/plugins/youtube-music
-```
+1. Run `brew install media-control`.
+2. In the plugin settings of Sift, turn on **Allow plugins** and add `https://github.com/RealSocius/sift-youtube-music`.
+3. Turn on the **YouTube Music** widget there to see the current song whenever Sift opens.
 
-Then turn on **Allow plugins** in Sift's settings, and the widget if you like. When you play a song from the search for the first time, macOS asks whether Google Chrome may be controlled.
+When you play a song from the search for the first time, macOS asks whether Google Chrome may be controlled.
 
 ## Good to know
 

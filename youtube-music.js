@@ -17,7 +17,8 @@ const coverChecks = 4
 const raiseChecks = 50
 const appStartChecks = 50
 const maximumSongs = 12
-const maximumArtistSongs = 6
+// As many as fit below the current one.
+const maximumArtistSongs = 5
 
 const commands = {
   now: showWidget,
@@ -166,16 +167,15 @@ function playerList(track) {
     refresh: artistSongs ? secondsToRefresh(track) : 1,
     sections: [
       { items: [nowPlaying(track, controls)] },
-      {
-        title: `More from ${track.artist}`,
-        items: (artistSongs ?? [])
-          .filter(({ title }) => title !== track.title)
-          .slice(0, maximumArtistSongs)
-          .map((song) => songItem(song, controls)),
-      },
+      artistSection(track.artist, (artistSongs ?? []).filter(({ title }) => title !== track.title), controls),
     ],
   }
 }
+
+const artistSection = (artist, songs, controls) => ({
+  title: `More from ${artist}`,
+  items: songs.slice(0, maximumArtistSongs).map((song) => songItem(song, controls)),
+})
 
 // Only those with an icon are buttons.
 function playerControls(isPlaying) {
@@ -197,8 +197,7 @@ function readArtistSongs(artist) {
   const file = dataFile("artist.json")
   if (!file || !artist) return []
 
-  const saved = $.NSString.stringWithContentsOfFileEncodingError(file, $.NSUTF8StringEncoding, $())
-  const known = saved.isNil() ? {} : JSON.parse(saved.js)
+  const known = readSavedArtist(file)
   if (known.artist !== artist) {
     saveArtistSongs(file, { artist })
     return null
@@ -215,6 +214,11 @@ function readArtistSongs(artist) {
   return songs
 }
 
+function readSavedArtist(file) {
+  const saved = $.NSString.stringWithContentsOfFileEncodingError(file, $.NSUTF8StringEncoding, $())
+  return saved.isNil() ? {} : JSON.parse(saved.js)
+}
+
 function saveArtistSongs(file, content) {
   $(JSON.stringify(content)).writeToFileAtomicallyEncodingError(file, true, $.NSUTF8StringEncoding, $())
 }
@@ -225,7 +229,7 @@ function nowPlaying(track, controls) {
     image: cover(track),
     lines: [
       { left: [{ text: track.title }], right: track.playing ? [] : [{ tag: "Paused", color: "secondary" }] },
-      { left: [{ text: [track.artist, track.album].filter(Boolean).join(" · "), color: "secondary" }] },
+      { left: [{ text: credits(track), color: "secondary" }] },
       ...progress(track),
     ],
     keywords: ["play", "pause"],
@@ -238,19 +242,28 @@ const secondsToRefresh = ({ playing, duration, elapsedTimeNow }) =>
   playing && duration > 0 ? Math.min(5, Math.max(1, duration - elapsedTimeNow + 0.5)) : 5
 
 function closedList() {
+  const file = dataFile("artist.json")
+  const { artist, songs = [] } = file ? readSavedArtist(file) : {}
   return {
     type: "list",
     title: "YouTube Music",
     placeholder: "Search songs and artists",
     search: ["find"],
     refresh: 2,
-    sections: [{
-      items: [{
-        id: "show",
-        lines: [{ left: [{ icon: "play.fill" }, { text: "Open YouTube Music" }], right: [{ text: "Nothing is playing", color: "secondary" }] }],
-        actions: [{ title: "Open YouTube Music", run: ["show"] }],
-      }],
-    }],
+    sections: [
+      {
+        items: [{
+          id: "show",
+          image: "logo.png",
+          lines: [
+            { left: [{ text: "Nothing is playing" }] },
+            { left: [{ text: "Type to find a song, or open YouTube Music", color: "secondary" }] },
+          ],
+          actions: [{ title: "Open YouTube Music", run: ["show"] }],
+        }],
+      },
+      artistSection(artist, songs),
+    ],
   }
 }
 
@@ -280,15 +293,13 @@ function showWidget() {
       image: cover(track),
       lines: [
         { left: [{ text: track.title }] },
-        { left: [{ text: track.artist || track.album || "", color: "secondary" }] },
+        { left: [{ text: credits(track), color: "secondary" }] },
         ...progress(track),
       ],
       actions: [
         { title: "Previous", icon: "backward.fill", run: ["previous"] },
         { title: track.playing ? "Pause" : "Play", icon: track.playing ? "pause.fill" : "play.fill", run: ["toggle"], default: true },
         { title: "Next", icon: "forward.fill", run: ["next"] },
-        { title: `Back ${secondsToJump} Seconds`, icon: "gobackward.10", run: ["back"] },
-        { title: `Forward ${secondsToJump} Seconds`, icon: "goforward.10", run: ["forward"] },
         { title: "Show YouTube Music", shortcut: "cmd+o", run: ["show"] },
       ],
       refresh: secondsToRefresh(track),
@@ -296,10 +307,12 @@ function showWidget() {
   }
 }
 
+const credits = ({ artist, album }) => [artist, album].filter(Boolean).join(" · ")
+
 function progress({ playing, elapsedTimeNow, duration }) {
   if (!(duration > 0)) return []
   const value = Math.min(duration, elapsedTimeNow ?? 0)
-  return [{ left: [{ progress: { value, total: duration, clock: playing ? "running" : "paused" }, color: "red" }] }]
+  return [{ left: [{ progress: { value, total: duration, clock: playing ? "running" : "paused" }, color: playing ? "red" : "secondary" }] }]
 }
 
 // MARK: Search
