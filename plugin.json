@@ -1,0 +1,10 @@
+{
+  "name": "YouTube Music",
+  "image": "logo.png",
+  "commands": [
+    { "id": "player", "name": "YouTube Music Player", "symbol": "play.circle.fill", "run": ["osascript", "-l", "JavaScript", "youtube-music.js", "player"] }
+  ],
+  "widgets": [
+    { "id": "now", "name": "YouTube Music", "symbol": "play.circle.fill", "run": ["osascript", "-l", "JavaScript", "youtube-music.js", "now"] }
+  ]
+}
